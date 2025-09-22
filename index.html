@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Fast Food Calories App</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      margin: 0;
+      background: #f4f6f9;
+    }
+    header {
+      background: #ff4757;
+      color: white;
+      text-align: center;
+      padding: 18px;
+      font-size: 1.6rem;
+      font-weight: bold;
+      letter-spacing: 1px;
+    }
+    .container {
+      max-width: 900px;
+      margin: 20px auto;
+      padding: 15px;
+    }
+    .search-box {
+      margin-bottom: 20px;
+    }
+    .search-box input {
+      width: 100%;
+      padding: 12px;
+      border: 1px solid #ddd;
+      border-radius: 12px;
+      font-size: 1rem;
+    }
+    .food-list {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 15px;
+    }
+    .food-card {
+      background: white;
+      padding: 15px;
+      border-radius: 12px;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.08);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: transform 0.2s;
+    }
+    .food-card:hover {
+      transform: translateY(-4px);
+    }
+    .food-title {
+      font-weight: bold;
+      font-size: 1rem;
+      margin-bottom: 6px;
+    }
+    .restaurant {
+      font-size: 0.9rem;
+      color: #555;
+      margin-bottom: 12px;
+    }
+    button {
+      background: #1e90ff;
+      color: white;
+      border: none;
+      padding: 8px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.9rem;
+      transition: background 0.3s;
+    }
+    button:hover {
+      background: #0d6efd;
+    }
+    .preview-box {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: white;
+      width: 90%;
+      max-width: 400px;
+      padding: 20px;
+      border-radius: 15px;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.25);
+      display: none;
+      z-index: 1000;
+    }
+    .preview-title {
+      font-size: 1.2rem;
+      font-weight: bold;
+      margin-bottom: 10px;
+    }
+    .preview-close {
+      float: right;
+      cursor: pointer;
+      font-size: 1.2rem;
+      color: #888;
+    }
+    .overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      height: 100%;
+      width: 100%;
+      background: rgba(0,0,0,0.4);
+      display: none;
+      z-index: 999;
+    }
+  </style>
+</head>
+<body>
+  <header>🍔 Fast Food Calories App</header>
+
+  <div class="container">
+    <div class="search-box">
+      <input type="text" id="searchInput" placeholder="Search fast food...">
+    </div>
+    <div class="food-list" id="foodList">
+      <!-- Food cards will be inserted here by JS -->
+    </div>
+  </div>
+
+  <div class="overlay" id="overlay"></div>
+
+  <div class="preview-box" id="previewBox">
+    <span class="preview-close" onclick="closePreview()">✖</span>
+    <div class="preview-title" id="foodName"></div>
+    <p><strong>Restaurant:</strong> <span id="foodRestaurant"></span></p>
+    <p><strong>Calories:</strong> <span id="foodCalories"></span></p>
+    <p><strong>Protein:</strong> <span id="foodProtein"></span></p>
+    <p><strong>Carbs:</strong> <span id="foodCarbs"></span></p>
+    <p><strong>Fat:</strong> <span id="foodFat"></span></p>
+  </div>
+
+  <script>
+    const foods = [
+      {name:"Big Mac",restaurant:"McDonald’s",calories:"563 kcal",protein:"25g",carbs:"44g",fat:"33g"},
+      {name:"Whopper",restaurant:"Burger King",calories:"657 kcal",protein:"28g",carbs:"49g",fat:"40g"},
+      {name:"Cheeseburger",restaurant:"McDonald’s",calories:"313 kcal",protein:"15g",carbs:"33g",fat:"14g"},
+      {name:"Pizza Slice",restaurant:"Pizza Hut",calories:"285 kcal",protein:"12g",carbs:"36g",fat:"10g"},
+      {name:"Chicken Bucket",restaurant:"KFC",calories:"1200 kcal",protein:"60g",carbs:"50g",fat:"80g"},
+      {name:"Taco Supreme",restaurant:"Taco Bell",calories:"190 kcal",protein:"9g",carbs:"15g",fat:"11g"},
+      {name:"Footlong Sub",restaurant:"Subway",calories:"620 kcal",protein:"28g",carbs:"78g",fat:"18g"},
+      {name:"Caramel Frappuccino",restaurant:"Starbucks",calories:"370 kcal",protein:"5g",carbs:"54g",fat:"15g"},
+      {name:"Donut Glazed",restaurant:"Dunkin Donuts",calories:"260 kcal",protein:"4g",carbs:"31g",fat:"14g"},
+      {name:"Mozzarella Sticks",restaurant:"Domino’s",calories:"690 kcal",protein:"22g",carbs:"48g",fat:"45g"},
+    ];
+
+    function loadFoods() {
+      const list = document.getElementById("foodList");
+      list.innerHTML = "";
+      foods.forEach((f, index) => {
+        const card = document.createElement("div");
+        card.className = "food-card";
+        card.innerHTML = `
+          <div class="food-title">${f.name}</div>
+          <div class="restaurant">${f.restaurant}</div>
+          <button onclick="previewFood(${index})">Preview</button>
+        `;
+        list.appendChild(card);
+      });
+    }
+
+    function previewFood(index) {
+      const f = foods[index];
+      document.getElementById("foodName").textContent = f.name;
+      document.getElementById("foodRestaurant").textContent = f.restaurant;
+      document.getElementById("foodCalories").textContent = f.calories;
+      document.getElementById("foodProtein").textContent = f.protein;
+      document.getElementById("foodCarbs").textContent = f.carbs;
+      document.getElementById("foodFat").textContent = f.fat;
+      document.getElementById("overlay").style.display = "block";
+      document.getElementById("previewBox").style.display = "block";
+    }
+
+    function closePreview() {
+      document.getElementById("overlay").style.display = "none";
+      document.getElementById("previewBox").style.display = "none";
+    }
+
+    document.getElementById("searchInput").addEventListener("input", function() {
+      const query = this.value.toLowerCase();
+      const filtered = foods.filter(f => f.name.toLowerCase().includes(query) || f.restaurant.toLowerCase().includes(query));
+      const list = document.getElementById("foodList");
+      list.innerHTML = "";
+      filtered.forEach((f, index) => {
+        const card = document.createElement("div");
+        card.className = "food-card";
+        card.innerHTML = `
+          <div class="food-title">${f.name}</div>
+          <div class="restaurant">${f.restaurant}</div>
+          <button onclick="previewFood(${foods.indexOf(f)})">Preview</button>
+        `;
+        list.appendChild(card);
+      });
+    });
+
+    loadFoods();
+  </script>
+</body>
+</html>
